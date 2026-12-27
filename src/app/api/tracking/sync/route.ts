@@ -1,21 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth/session";
 import { isYouTubeConfigured } from "@/lib/supabase/config";
 import { getRepository, RepositoryError } from "@/lib/data/repository";
 
-export async function POST(req: NextRequest) {
-  const user = await getSessionUser();
+function isAuthorizedCron(req: NextRequest): boolean {
+  const cronSecret = process.env.TRACKING_CRON_SECRET;
+  if (!cronSecret || cronSecret.trim().length < 8) {
+    return false;
+  }
   const cronHeader = req.headers.get("x-tracking-secret");
   const authHeader = req.headers.get("authorization");
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-  const cronSecret = process.env.TRACKING_CRON_SECRET;
-  const authorizedCron =
-    Boolean(cronSecret) && (cronHeader === cronSecret || bearerToken === cronSecret);
+  return cronHeader === cronSecret || bearerToken === cronSecret;
+}
 
-  if (
-    !authorizedCron &&
-    (!user || (!user.roles.includes("admin") && !user.roles.includes("advertiser")))
-  ) {
+async function handleCronSync(req: NextRequest) {
+  if (!process.env.TRACKING_CRON_SECRET) {
+    return NextResponse.json(
+      { error: "Cron tracking secret is not configured on the server." },
+      { status: 503 }
+    );
+  }
+
+  if (!isAuthorizedCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -35,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const repo = getRepository();
-    const res = await repo.syncYouTubeTracking({ useAdminClient: authorizedCron });
+    const res = await repo.syncYouTubeTracking({ useAdminClient: true });
     return NextResponse.json({ ...res, configured: true });
   } catch (err) {
     const status = err instanceof RepositoryError ? err.status : 500;
@@ -44,4 +50,12 @@ export async function POST(req: NextRequest) {
       { status }
     );
   }
+}
+
+export async function POST(req: NextRequest) {
+  return handleCronSync(req);
+}
+
+export async function GET(req: NextRequest) {
+  return handleCronSync(req);
 }

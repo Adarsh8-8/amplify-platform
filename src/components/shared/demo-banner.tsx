@@ -4,26 +4,33 @@ import { Info } from "lucide-react";
 export function DemoEnvironmentBanner({
   supabaseConfigured,
   youtubeConfigured,
+  livePaymentsEnabled = false,
 }: {
   supabaseConfigured: boolean;
   youtubeConfigured: boolean;
+  livePaymentsEnabled?: boolean;
 }) {
-  if (supabaseConfigured && youtubeConfigured) {
+  if (livePaymentsEnabled && supabaseConfigured && youtubeConfigured) {
     return null;
   }
 
   return (
-    <div className="border-b border-[#E2E5DF] bg-[#F1F3EE] px-4 py-1.5 text-[11px] text-[#494E48]">
+    <div
+      role="status"
+      aria-label="Test preview notice"
+      className="border-b border-[#E2E5DF] bg-[#F1F3EE] px-4 py-2 text-[11px] text-[#141713]"
+    >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Info className="h-3.5 w-3.5 text-[#244D37] shrink-0" />
           <span>
-            <strong>Demo &amp; Test Mode:</strong>{" "}
+            <strong className="font-semibold text-[#244D37]">
+              Test preview: no real payments or campaigns.
+            </strong>{" "}
             {!supabaseConfigured
-              ? "Running with local persistent demo store & demo accounts (Supabase credentials not configured)."
-              : "Connected to Supabase."}
-            {!youtubeConfigured ? " YouTube Data API key not set (live view polling paused)." : ""}
-            {" "}Payments and payouts are simulated; demonstration balances are non-withdrawable.
+              ? "Local demo storage active (Supabase not connected)."
+              : "Connected to staging database with test-mode balances only."}
+            {!youtubeConfigured ? " YouTube Data API key not configured." : ""}
           </span>
         </div>
         <Link

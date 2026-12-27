@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data/repository";
-import { isDemoModeAllowed, isSupabaseConfigured, isYouTubeConfigured } from "@/lib/supabase/config";
-import { DemoEnvironmentBanner } from "@/components/shared/demo-banner";
+import { isDemoModeAllowed } from "@/lib/supabase/config";
 import { DashboardShell, type NavItem } from "@/components/shared/dashboard-shell";
 
 const ADVERTISER_NAV: NavItem[] = [
@@ -38,10 +37,6 @@ export default async function AdvertiserLayout({
 
   return (
     <div className="min-h-screen flex flex-col">
-      <DemoEnvironmentBanner
-        supabaseConfigured={isSupabaseConfigured()}
-        youtubeConfigured={isYouTubeConfigured()}
-      />
       <DashboardShell
         user={user}
         navItems={ADVERTISER_NAV}

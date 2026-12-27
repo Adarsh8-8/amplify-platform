@@ -4,9 +4,7 @@ import { ArrowRight, Check, Play, ShieldCheck, SlidersHorizontal, Sparkles } fro
 import { BRAND_CONFIG } from "@/config/brand";
 import { getSessionUser } from "@/lib/auth/session";
 import { getRemainingPoolCents, getRepository } from "@/lib/data/repository";
-import { isSupabaseConfigured, isYouTubeConfigured } from "@/lib/supabase/config";
-import { formatCents } from "@/lib/format";
-import { DemoEnvironmentBanner } from "@/components/shared/demo-banner";
+import { formatCents, formatCompactNumber } from "@/lib/format";
 import { PublicHeader } from "@/components/public/public-header";
 import { PublicFooter } from "@/components/public/public-footer";
 import { PricingCalculator } from "@/components/public/pricing-calculator";
@@ -34,10 +32,6 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F9F6] text-[#141713] overflow-x-hidden">
-      <DemoEnvironmentBanner
-        supabaseConfigured={isSupabaseConfigured()}
-        youtubeConfigured={isYouTubeConfigured()}
-      />
       <PublicHeader user={user} />
 
       <main className="flex-1">
@@ -96,96 +90,83 @@ export default async function HomePage() {
                         Campaign Console Preview
                       </span>
                     </div>
-                    <Badge variant="demo">Demo Campaign Data</Badge>
+                    <Badge variant={repo.kind === "demo" ? "demo" : "neutral"}>
+                      {repo.kind === "demo" ? "Demo Campaign Data" : "Test Mode"}
+                    </Badge>
                   </div>
 
-                  {/* Campaign Header inside preview */}
-                  <div className="flex items-start gap-4">
-                    <Image
-                      src={heroCampaign?.coverArtworkUrl || "/artwork/cover-01.svg"}
-                      alt="Static Horizon demo album artwork"
-                      width={80}
-                      height={80}
-                      className="h-20 w-20 rounded-[8px] border border-[#E2E5DF] object-cover shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#244D37]">
-                          {heroCampaign?.artistOrBrandName || "Maren Cole"}
-                        </span>
-                        <span className="rounded-[4px] bg-[#eef9d4] border border-[#b6df5c] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#1f3b26]">
-                          {formatCents(heroCampaign?.rewardRatePer1kCents || 160)} / 1K views
-                        </span>
-                      </div>
-                      <h2 className="mt-1 text-lg font-bold text-[#141713] truncate">
-                        {heroCampaign?.songTitle || "Static Horizon"}
-                      </h2>
-                      <p className="text-xs text-[#6B7069] mt-0.5">
-                        YouTube Shorts · Instagram Reels · Max {formatCents(heroCampaign?.maxRewardPerSubmissionCents || 60000)} / submission
-                      </p>
-                    </div>
-                  </div>
-
-                  {heroAudio && (
-                    <AudioPreviewPlayer
-                      src={heroAudio.fileUrl}
-                      title={heroAudio.title}
-                    />
-                  )}
-
-                  {/* Analytics Strip + Vertical Video Thumbnails */}
-                  <div className="grid sm:grid-cols-12 gap-3 pt-1">
-                    <div className="sm:col-span-7 rounded-[8px] border border-[#E2E5DF] bg-[#F8F9F6] p-3.5 flex flex-col justify-between">
-                      <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="font-medium text-[#494E48]">Verified view velocity (Demo)</span>
-                        <span className="font-mono font-semibold tabular-nums text-[#244D37]">210,900 views</span>
-                      </div>
-                      <div className="flex items-end gap-1.5 h-20 pt-2">
-                        {[24, 38, 34, 52, 64, 58, 79, 71, 92, 86, 100, 94].map((h, i) => (
-                          <div key={i} className="flex-1 flex flex-col justify-end h-full">
-                            <div
-                              className="w-full rounded-t-[2px]"
-                              style={{
-                                height: `${h}%`,
-                                backgroundColor: i >= 9 ? "#244D37" : "#C7D0C2",
-                              }}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-2 pt-2 border-t border-[#E2E5DF] flex items-center justify-between text-[11px] text-[#6B7069] font-mono tabular-nums">
-                        <span>Pool left: {heroCampaign ? formatCents(getRemainingPoolCents(heroCampaign.budget)) : "$9,600.00"}</span>
-                        <span>Fee: {(settings.platformFeeBps / 100).toFixed(0)}%</span>
-                      </div>
-                    </div>
-
-                    <div className="sm:col-span-5 grid grid-cols-3 gap-2">
-                      {[
-                        { label: "YT Short", views: "92.4K", tag: "#ad", bg: "#181C17" },
-                        { label: "IG Reel", views: "64.1K", tag: "Sync", bg: "#24352B" },
-                        { label: "YT Short", views: "54.4K", tag: "Edit", bg: "#2B2520" },
-                      ].map((clip, i) => (
-                        <div
-                          key={i}
-                          className="relative aspect-[9/16] rounded-[6px] border border-[#E2E5DF] p-2 flex flex-col justify-between text-white overflow-hidden"
-                          style={{ backgroundColor: clip.bg }}
-                        >
-                          <span className="self-start rounded-[3px] bg-white/15 px-1.5 py-0.5 text-[9px] font-mono">
-                            {clip.label}
-                          </span>
-                          <div className="flex items-center justify-center">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15">
-                              <Play className="h-3 w-3 text-[#C7F36B] ml-0.5" />
+                  {heroCampaign ? (
+                    <>
+                      <div className="flex items-start gap-4">
+                        <Image
+                          src={heroCampaign.coverArtworkUrl || "/artwork/cover-01.svg"}
+                          alt={`${heroCampaign.songTitle || heroCampaign.title} cover artwork`}
+                          width={80}
+                          height={80}
+                          className="h-20 w-20 rounded-[8px] border border-[#E2E5DF] object-cover shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[#244D37]">
+                              {heroCampaign.artistOrBrandName}
+                            </span>
+                            <span className="rounded-[4px] bg-[#eef9d4] border border-[#b6df5c] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#1f3b26]">
+                              {formatCents(heroCampaign.rewardRatePer1kCents)} / 1K views
                             </span>
                           </div>
-                          <div>
-                            <div className="font-mono text-[10px] font-semibold tabular-nums">{clip.views}</div>
-                            <div className="text-[9px] text-white/70">{clip.tag} · Demo</div>
-                          </div>
+                          <h2 className="mt-1 text-lg font-bold text-[#141713] truncate">
+                            {heroCampaign.songTitle || heroCampaign.title}
+                          </h2>
+                          <p className="text-xs text-[#6B7069] mt-0.5">
+                            {heroCampaign.supportedPlatforms.join(" · ")} · Max{" "}
+                            {formatCents(heroCampaign.maxRewardPerSubmissionCents)} / submission
+                          </p>
                         </div>
-                      ))}
+                      </div>
+
+                      {heroAudio && (
+                        <AudioPreviewPlayer src={heroAudio.fileUrl} title={heroAudio.title} />
+                      )}
+
+                      <div className="rounded-[8px] border border-[#E2E5DF] bg-[#F8F9F6] p-3.5 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-[#494E48]">Campaign metrics</span>
+                          <span className="font-mono font-semibold tabular-nums text-[#244D37]">
+                            {formatCompactNumber(heroCampaign.totalEligibleViews)} eligible views
+                          </span>
+                        </div>
+                        <div className="pt-2 border-t border-[#E2E5DF] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B7069] font-mono tabular-nums">
+                          <span>
+                            Pool left: {formatCents(getRemainingPoolCents(heroCampaign.budget))}
+                          </span>
+                          <span>Submissions: {heroCampaign.submissionCount}</span>
+                          <span>Fee: {(settings.platformFeeBps / 100).toFixed(0)}%</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="rounded-[8px] border border-dashed border-[#E2E5DF] bg-[#F8F9F6] p-6 text-center space-y-3">
+                      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white border border-[#E2E5DF]">
+                        <Play className="h-4 w-4 text-[#244D37]" />
+                      </div>
+                      <div className="space-y-1">
+                        <h2 className="text-sm font-semibold text-[#141713]">
+                          No active campaigns published yet
+                        </h2>
+                        <p className="text-xs text-[#6B7069] max-w-sm mx-auto">
+                          Create a test campaign as an advertiser and approve it as an admin to see live campaign cards, audio assets, and submission tracking here.
+                        </p>
+                      </div>
+                      <div className="pt-1 flex flex-wrap justify-center gap-2">
+                        <Button asChild size="sm" variant="primaryGreen">
+                          <Link href="/auth/sign-up?role=advertiser">Create test campaign</Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <Link href="/campaigns">View marketplace</Link>
+                        </Button>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -314,23 +295,40 @@ export default async function HomePage() {
                   <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#244D37]">
                     Campaign Showcase
                   </span>
-                  <Badge variant="demo">Demo Campaigns</Badge>
+                  {repo.kind === "demo" && <Badge variant="demo">Demo Campaigns</Badge>}
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#141713]">
-                  Explore active demonstration briefs
+                  Explore active campaign briefs
                 </h2>
                 <p className="text-sm text-[#6B7069] mt-1">
-                  Fictional artists and illustrative reward pools demonstrating how campaigns appear in {BRAND_CONFIG.name}.
+                  {repo.kind === "demo"
+                    ? `Sample briefs showing how campaigns appear in ${BRAND_CONFIG.name}.`
+                    : `Browse active campaign briefs currently open inside ${BRAND_CONFIG.name}.`}
                 </p>
               </div>
               <Button asChild variant="outline" size="sm">
                 <Link href="/campaigns">
-                  View all 16 demo campaigns
+                  Explore all campaigns
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
             </div>
 
+            {showcaseCampaigns.length === 0 ? (
+              <div className="rounded-[10px] border border-dashed border-[#E2E5DF] bg-white p-8 text-center space-y-3">
+                <h3 className="text-sm font-semibold text-[#141713]">
+                  No active campaigns published yet
+                </h3>
+                <p className="text-xs text-[#6B7069] max-w-md mx-auto">
+                  When an advertiser creates a campaign and an admin approves it, it appears here automatically.
+                </p>
+                <div className="pt-1">
+                  <Button asChild variant="primaryGreen" size="sm">
+                    <Link href="/campaigns">Open campaign marketplace</Link>
+                  </Button>
+                </div>
+              </div>
+            ) : (
             <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory">
               {showcaseCampaigns.map((camp) => {
                 const remaining = getRemainingPoolCents(camp.budget);
@@ -347,9 +345,11 @@ export default async function HomePage() {
                         fill
                         className="h-full w-full object-cover"
                       />
-                      <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                        <Badge variant="demo">Demo Campaign</Badge>
-                      </div>
+                      {camp.isDemo && (
+                        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                          <Badge variant="demo">Demo Campaign</Badge>
+                        </div>
+                      )}
                       <div className="absolute top-2.5 right-2.5">
                         <CampaignStatusBadge status={camp.status} />
                       </div>
@@ -402,6 +402,7 @@ export default async function HomePage() {
                 );
               })}
             </div>
+            )}
           </div>
         </section>
 

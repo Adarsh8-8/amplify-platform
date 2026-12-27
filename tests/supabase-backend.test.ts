@@ -1,4 +1,6 @@
+import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GET as syncGet, POST as syncPost } from "@/app/api/tracking/sync/route";
 import { getRepository } from "@/lib/data/repository";
 import { SupabaseRepository } from "@/lib/data/supabase-repository";
 import { RepositoryError } from "@/lib/data/repository-interface";
@@ -268,5 +270,20 @@ describe("SupabaseRepository Error Mapping, Quota Guard & Shareable Report Secur
 
     const repo = new SupabaseRepository();
     expect(await repo.getShareableReport("revoked-token")).toBeNull();
+  });
+
+  it("requires TRACKING_CRON_SECRET on /api/tracking/sync cron GET and POST requests", async () => {
+    delete process.env.TRACKING_CRON_SECRET;
+    const unconfiguredRes = await syncGet(new NextRequest("http://localhost:3000/api/tracking/sync"));
+    expect(unconfiguredRes.status).toBe(503);
+
+    process.env.TRACKING_CRON_SECRET = "super-secret-cron-token-1234";
+    const unauthorizedRes = await syncPost(
+      new NextRequest("http://localhost:3000/api/tracking/sync", {
+        method: "POST",
+        headers: { authorization: "Bearer wrong-token" },
+      })
+    );
+    expect(unauthorizedRes.status).toBe(401);
   });
 });

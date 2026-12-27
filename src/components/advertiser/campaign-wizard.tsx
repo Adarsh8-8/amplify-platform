@@ -293,7 +293,7 @@ export function CampaignWizard({
                     id="wiz-artist"
                     value={artistOrBrandName}
                     onChange={(e) => setArtistOrBrandName(e.target.value)}
-                    placeholder="e.g. Maren Cole"
+                    placeholder="e.g. Independent Artist or Label"
                   />
                 </div>
               </div>
